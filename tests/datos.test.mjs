@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FUNCIONES, GRUPOS } from '../js/funciones.js';
 import { RECETAS, RUTA } from '../js/recetas.js';
+import { CORTES, terminos, opciones, pasos, USDA } from '../js/carnes.js';
+import { DIB } from '../js/dibujos.js';
+import { I, deTexto } from '../js/iconos.js';
+import { tmp, tx, unidad } from '../js/panel.js';
 import { rocio, modoDe, grafica } from '../js/clima.js';
 const ids = new Set(FUNCIONES.map(f => f.id));
 
@@ -40,4 +44,35 @@ test('punto de rocío y modo', () => {
   assert.ok(Math.abs(rocio(150, 100) - 100) < .5); assert.ok(Math.abs(rocio(180, 50) - 81.5) < 1.5); assert.equal(rocio(200, 0), null);
   assert.equal(modoDe(100, 100), 'v'); assert.equal(modoDe(180, 100), 'x'); assert.equal(modoDe(220, 0), 'c');
   for (const r of RECETAS) assert.doesNotMatch(grafica(r) + grafica(r, true), /NaN|undefined/);
+});
+
+test('cada corte da programas válidos en todo su rango de grosor', () => {
+  for (const c of CORTES) {
+    assert.ok(DIB[c.id], `falta dibujo ${c.id}`);
+    for (const L of new Set([c.L[1], c.L[0], (c.L[0] + c.L[2]) / 2, c.L[2]])) for (const t of terminos(c)) {
+      const o = opciones(c, L, t[0]); assert.ok(o.length >= 2, `${c.id} ${L}`);
+      for (const x of o) {
+        const id = `${c.id} ${L} cm ${t[0]} ${x.id}`;
+        for (const f of x.fases) {
+          assert.ok(f.est > 0 && Number.isFinite(f.est), id);
+          if (f.ext) continue;
+          assert.ok(f.F >= 86 && f.F <= (f.m === 'v' ? 266 : 572), id); assert.ok([1, 2, 'i'].includes(f.v), id);
+          assert.ok(f.n === undefined || f.n < f.t, `${id}: núcleo sobre cámara`);
+          if (f.m === 'h') assert.ok(f.t >= 60, id);
+        }
+        if (['ave', 'molida'].includes(c.k)) assert.ok(x.pico >= USDA(c), `${id}: ${x.pico}`);
+        for (const v of Object.values(x.med)) assert.ok(v >= 1 && v <= 5, id);
+        for (const [i, , b, tt] of pasos(c, L, x, 1, tmp)) { assert.ok(I[i], `${id}: icono ${i}`); assert.doesNotMatch(b + tt, /undefined|NaN|object/, id); }
+      }
+    }
+  }
+});
+test('más grosor nunca tarda menos con el mismo método', () => {
+  const c = CORTES.find(c => c.id === 'ribeye'), m = L => opciones(c, L, 'mrojo').find(x => x.id === 'inversa').total;
+  assert.ok(m(3) <= m(4) && m(4) <= m(5) && m(5) <= m(6));
+});
+test('unidades', () => {
+  unidad('F'); assert.equal(tmp(100), '212\u00a0°F'); assert.equal(tx('hasta 63 °C'), 'hasta 145\u00a0°F'); assert.equal(tx('Fase 2 a 240 °C'), 'Fase 2 a 465\u00a0°F'); assert.equal(tx('baja 20 d°C'), 'baja 36\u00a0°F');
+  unidad('C'); assert.equal(tx('420 °F'), '216\u00a0°C'); assert.equal(tx('baja 20 d°C'), 'baja 20 °C'); unidad('F');
+  for (const r of RECETAS) for (const p of r.pasos) assert.ok(I[deTexto(p)[0]]);
 });

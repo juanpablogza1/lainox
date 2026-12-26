@@ -34,7 +34,7 @@ export function regimen(t, h) {
 const col = { c: 'var(--conv)', v: 'var(--vapor)', x: 'var(--mixto)', h: 'var(--reposo)' };
 
 // Gráfica del programa. mini = miniatura para listas.
-export function grafica(r, mini) {
+export function grafica(r, mini, tmp) {
   const W = mini ? 112 : 360, H = mini ? 48 : 190, L = mini ? 0 : 30, R = mini ? 0 : 36, A = mini ? 3 : 12, B = mini ? 3 : 22;
   const w = r.fases.map(f => Math.pow(f.est, .55)), tot = w.reduce((a, b) => a + b, 0);
   const y = t => A + (H - A - B) * (1 - t / 300), yh = h => A + (H - A - B) * (1 - h / 100), base = H - B;
@@ -59,7 +59,7 @@ export function grafica(r, mini) {
     x = x2;
   });
   if (!mini) {
-    for (const t of [0, 100, 200, 300]) eje = `<path d="M${L} ${y(t)}H${W - R}" stroke="var(--linea)" stroke-width=".7"/><text x="${L - 5}" y="${y(t) + 4}" text-anchor="end">${t}°</text>` + eje;
+    for (const t of [0, 100, 200, 300]) eje = `<path d="M${L} ${y(t)}H${W - R}" stroke="var(--linea)" stroke-width=".7"/><text x="${L - 5}" y="${y(t) + 4}" text-anchor="end">${tmp ? tmp(t).replace(/[^\d]/g, '') : t}°</text>` + eje;
     for (const h of [50, 100]) eje += `<text x="${W - R + 4}" y="${yh(h) + 4}" fill="var(--vapor)">${h}%</text>`;
   }
   const alt = mini ? 'aria-hidden="true"' : `role="img" aria-label="Programa: ${r.fases.map(f => f.l + ' a ' + (f.dt ? 'Delta T ' + f.dt : f.t) + ' grados').join(', ')}"`;

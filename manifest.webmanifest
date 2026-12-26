@@ -1,9 +1,9 @@
 {
-  "name": "Horno: guía del Compact Naboo",
+  "name": "Horno: carnes y funciones del Compact Naboo",
   "short_name": "Horno",
-  "description": "Funciones, programas y recetas para dominar un horno combi Compact Naboo.",
+  "description": "Recetas de carne por corte y grosor, réplica del panel y funciones del horno Compact Naboo.",
   "lang": "es-MX", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
-  "background_color": "#D9DFE1", "theme_color": "#D9DFE1",
+  "background_color": "#E3E8EA", "theme_color": "#E3E8EA",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
