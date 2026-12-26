@@ -1,5 +1,5 @@
 // Red primero, caché de respaldo: abre sin internet y se actualiza sola.
-const C = 'horno-5';
+const C = 'horno-6';
 const A = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/clima.js', 'js/funciones.js', 'js/recetas.js', 'js/carnes.js', 'js/termo.js', 'js/dibujos.js', 'js/iconos.js', 'js/rebanada.js', 'js/panel.js', 'js/motor.js', 'js/simulador.js', 'manifest.webmanifest',
   'fonts/sofia-sans.woff2', 'fonts/sofia-sans-xc.woff2', 'icons/icono.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(A)).then(() => self.skipWaiting())));
