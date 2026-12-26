@@ -9,7 +9,7 @@ export const CORTES = [
   ['tbone', 'res', 'T-bone', 'tierno', [3, 1.5, 6], .3, 'res', 'Dos cortes, un hueso'], ['sirloin', 'res', 'Sirloin', 'tierno', [2.5, 1, 6], .3, 'res', 'Magro y con sabor'],
   ['picana', 'res', 'Picaña entera', 'tierno', [6, 3, 9], .4, 'res', 'Tapa de grasa'], ['arrachera', 'res', 'Arrachera', 'tierno', [2, 1, 4], .15, 'res', 'Fibra larga y delgada'],
   ['vacio', 'res', 'Vacío', 'tierno', [3, 1.5, 6], .2, 'res', 'Fibra marcada'], ['hamburguesa', 'res', 'Hamburguesa', 'molida', [2.5, 1, 4], .5, 'res', 'Molida, bien cocida'],
-  ['ribroast', 'res', 'Rib roast', 'asado', [12, 8, 18], 1, 'res', 'Pieza de fiesta'], ['brisket', 'res', 'Brisket', 'colageno', [6, 3, 10], .1, 'res', 'Horas para ablandar', 5.5],
+  ['ribroast', 'res', 'Rib roast', 'asado', [12, 8, 18], 1, 'res', 'Pieza de fiesta'], ['brisket', 'res', 'Brisket', 'colageno', [7, 3, 14], .1, 'res', 'Horas para ablandar', 5.5],
   ['shortrib', 'res', 'Short rib', 'colageno', [6, 3, 9], .4, 'res', 'Graso, muy suave', 5], ['diezmillo', 'res', 'Diezmillo', 'colageno', [7, 4, 12], .5, 'res', 'Para deshebrar', 5], ['cachete', 'res', 'Cachete', 'colageno', [5, 3, 8], .5, 'res', 'Puro colágeno', 6],
   ['chuleta', 'cerdo', 'Chuleta', 'tierno', [2.5, 1, 6], .35, 'cer', 'Magra, se seca rápido'], ['filetecerdo', 'cerdo', 'Filete de cerdo', 'asado', [5, 3, 8], 1, 'cer', 'Chico y tierno'], ['lomo', 'cerdo', 'Lomo', 'asado', [8, 5, 13], 1, 'cer', 'Magro y parejo'],
   ['costillas', 'cerdo', 'Costillas', 'colageno', [3, 2, 5], .1, 'cer', 'Listas en una tarde', 2.5], ['espaldilla', 'cerdo', 'Espaldilla', 'colageno', [10, 5, 16], 1, 'cer', 'Cochinita y pulled pork', 4.5], ['panceta', 'cerdo', 'Panceta', 'colageno', [5, 3, 8], .1, 'cer', 'Grasa y cuero', 3.5],
@@ -17,6 +17,9 @@ export const CORTES = [
   ['rack', 'cordero', 'Costillar', 'asado', [5, 3, 8], .9, 'cor', 'Elegante y rápido'], ['chuletac', 'cordero', 'Chuletas', 'tierno', [2.5, 1.5, 5], .4, 'cor', 'Minutos de cocción'], ['piernac', 'cordero', 'Pierna', 'asado', [10, 6, 14], 1, 'cor', 'Rosa para rebanar'],
   ['salmon', 'pescado', 'Salmón', 'pez', [3, 1.5, 5], .3, 'sal', 'Graso y sedoso'], ['blanco', 'pescado', 'Pescado blanco', 'pez', [2.5, 1, 5], .3, 'bla', 'Delicado y magro']
 ].map(([id, a, n, k, L, geo, esp, r, D]) => ({ id, a, n, k, L, geo, esp, r, D }));
+// Peso total en kg: [normal, máximo]
+const KG = { brisket: [5, 12], ribroast: [4, 12], espaldilla: [4, 12], diezmillo: [3, 10], shortrib: [2.5, 10], costillas: [2.5, 10], panceta: [2.5, 8], cachete: [2, 8], lomo: [2.5, 8], piernac: [2.5, 8], picana: [1.5, 8], rack: [1, 6], filetecerdo: [1, 6] };
+for (const c of CORTES) c.kg = KG[c.id] || [1, 8];
 export const CORTE = Object.fromEntries(CORTES.map(c => [c.id, c]));
 
 // Término: [id, nombre, °C final, sensación]

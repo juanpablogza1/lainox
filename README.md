@@ -19,7 +19,8 @@ HTML, CSS y JavaScript sin dependencias ni compilación. Funciona sin conexión.
 | `js/carnes.js` | Cortes, términos, métodos y pasos |
 | `js/termo.js` | Modelo de conducción de calor 1D |
 | `js/panel.js` | Réplica del panel, zonas y prácticas |
-| `js/dibujos.js` | Ilustraciones de cortes y vista por dentro |
+| `js/dibujos.js` | Ilustraciones de cortes |
+| `js/rebanada.js` | Rebanada realista según temperatura, grasa y costra |
 | `js/recetas.js`, `js/funciones.js` | Recetas, tablas y funciones |
 | `js/iconos.js` | Iconos generados con `tools/iconos.py` y reglas por oración |
 | `js/app.js`, `js/clima.js` | Pantallas, mapa y gráficas |

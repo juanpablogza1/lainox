@@ -2,7 +2,8 @@ import { FUNCIONES, GRUPOS } from './funciones.js';
 import { RECETAS, RUTA, NUCLEO, ARRANQUE } from './recetas.js';
 import { T0, T1, rocio, modoDe, regimen, grafica, dur } from './clima.js';
 import { ico, deTexto } from './iconos.js';
-import { dib, corteT, tono } from './dibujos.js';
+import { dib } from './dibujos.js';
+import { rebanada, muestra } from './rebanada.js';
 import { ANIMALES, CORTES, CORTE, terminos, opciones, pasos, normalT, USDA, f2c } from './carnes.js';
 import { panel, ajustes, LECCIONES, ZONAS, tmp, tx, unidad } from './panel.js';
 
@@ -115,35 +116,39 @@ function vCarnes() {
   pinta();
 }
 
+const mm = id => `<span class="mm"><button type="button" data-p="${id}" data-d="-1" aria-label="Bajar">${ico('minus')}</button><button type="button" data-p="${id}" data-d="1" aria-label="Subir">${ico('plus')}</button></span>`;
 function vCorte(c) {
-  const e = { L: c.L[0], t: normalT(c), kg: { asado: 2.5, colageno: 2.5 }[c.k] || 1, m: null, ...S.carne[c.id] };
+  const e = { L: c.L[0], t: normalT(c), kg: c.kg[0], m: null, ...S.carne[c.id] };
   const ts = terminos(c); if (!ts.some(t => t[0] === e.t)) e.t = normalT(c);
-  S.animal = c.a;
+  S.animal = c.a; e.L = Math.min(c.L[2], Math.max(c.L[1], e.L)); e.kg = Math.min(c.kg[1], Math.max(.25, e.kg));
   V.innerHTML = `<a class="volver a-${c.a}" href="#/carnes">${ico('caret-left')}Cortes</a>
   <div class="mesa"><section class="ctl a-${c.a}">
     <header class="corte-h">${dib(c.id)}<div><h1>${c.n}</h1><p>${c.r}</p></div></header>
     <div class="ctl-b">
     <div class="vista" id="vis"></div>
-    <label class="rango"><span>${ico('arrows-out-line-vertical')}Grosor</span><output id="gl"></output><input type="range" id="gr" min="${c.L[1]}" max="${c.L[2]}" step="${c.L[2] > 9 ? .5 : .25}" value="${e.L}"></label>
-    ${ts.length > 1 ? `<fieldset class="term"><legend>${ico('thermometer-hot')}Término</legend>${ts.map(t => `<label><input type="radio" name="t" value="${t[0]}"${t[0] === e.t ? ' checked' : ''}><span class="mu" style="--t:${tono(c.esp, t[2])}"></span><b>${t[1]}</b><small>${tmp(t[2], 1)}</small></label>`).join('')}</fieldset>` : ''}
-    <label class="rango"><span>${ico('scales')}Peso total</span><output id="kl"></output><input type="range" id="kg" min=".25" max="6" step=".25" value="${e.kg}"></label>
+    <label class="rango"><span>${ico('arrows-out-line-vertical')}Grosor</span><output id="gl"></output>${mm('gr')}<input type="range" id="gr" min="${c.L[1]}" max="${c.L[2]}" step="${c.L[2] > 9 ? .5 : .25}" value="${e.L}"></label>
+    ${ts.length > 1 ? `<fieldset class="term"><legend>${ico('thermometer-hot')}Término</legend>${ts.map(t => `<label><input type="radio" name="t" value="${t[0]}"${t[0] === e.t ? ' checked' : ''}><canvas class="mu" data-t="${t[0]}" aria-hidden="true"></canvas><b>${t[1]}</b><small>${tmp(t[2], 1)}</small></label>`).join('')}</fieldset>` : ''}
+    <label class="rango"><span>${ico('scales')}Peso total</span><output id="kl"></output>${mm('kg')}<input type="range" id="kg" min=".25" max="${c.kg[1]}" step=".25" value="${e.kg}"></label>
     </div></section>
   <section class="res"><div id="ops"></div><div id="det"></div></section></div>`;
-  let t;
+  let t, rapida = () => { }, rf = 0;
   const pinta = todo => {
     S.carne[c.id] = e; guardar();
     const o = opciones(c, e.L, e.t); let sel = o.find(x => x.id === e.m) || o[0]; const tt = ts.find(x => x[0] === e.t);
     $('#gl').textContent = `${num(e.L)} cm, ${(e.L / 2.54).toFixed(1)}"`; $('#kl').textContent = num(e.kg) + ' kg';
-    const alto = Math.max(46, Math.min(190, 24 + e.L * (c.L[2] > 9 ? 11 : 21)));
-    $('#vis').innerHTML = `<div class="regla" style="height:${alto}px"><span>${num(e.L)} cm</span></div><div class="vc"></div><p><b>${sel.n}</b>${tt[1]}: ${tt[3].toLowerCase()}</p>`;
-    const vc = $('#vis .vc'); vc.innerHTML = corteT(c.esp, sel.sim.M, sel.med.corteza, { W: Math.max(120, Math.round(vc.clientWidth)), H: alto, fijo: true, sonda: true, geo: c.geo === 1 ? 1 : 0 });
+    const W = Math.max(220, $('#vis').clientWidth), esc = Math.min(30, 178 / c.L[2]), H = Math.round(e.L * esc + 46);
+    $('#vis').innerHTML = `<div class="esce"><canvas id="cv" role="img" aria-label="${c.n} de ${num(e.L)} cm por dentro, ${tt[1].toLowerCase()}"></canvas><div class="regla"><span>${num(e.L)} cm</span></div><b class="tp">${tmp(tt[2], 1)}</b></div><p><b>${sel.n}</b>${tt[1]}: ${tt[3].toLowerCase()}</p>`;
+    const q = rebanada($('#cv'), { c, L: e.L, M: sel.sim.M, corteza: sel.med.corteza, humo: sel.id === 'nocturna', grill: sel.grill, W, H, esc, sonda: true });
+    Object.assign($('.regla').style, { top: q.y0 + 'px', height: q.fh + 'px', left: Math.max(42, q.x0 - 16) + 'px' }); Object.assign($('.tp').style, { left: q.hx + 'px', top: q.cy + 'px' });
+    rapida = () => { const H = Math.round(e.L * esc + 46), z = rebanada($('#cv'), { c, L: e.L, M: sel.sim.M, corteza: sel.med.corteza, humo: sel.id === 'nocturna', grill: sel.grill, W, H, esc, sonda: true, nitidez: .8 }); Object.assign($('.regla').style, { top: z.y0 + 'px', height: z.fh + 'px', left: Math.max(42, z.x0 - 16) + 'px' }); $('.regla span').textContent = num(e.L) + ' cm'; Object.assign($('.tp').style, { left: z.hx + 'px', top: z.cy + 'px' }); };
     $('#ops').innerHTML = `<h2 class="sin">Elige cómo cocinarlo</h2><div class="ops">${o.map((x, i) => `<button class="op m-${x.c}" data-m="${x.id}" aria-pressed="${x === sel}">
       ${i === 0 ? `<span class="reco">${ico('star')}Para ${num(e.L)} cm</span>` : ''}<span class="op-h"><span class="ic">${ico(x.i)}</span><span><b>${x.n}</b><small>${tx(x.r)}</small></span></span>
-      ${corteT(c.esp, x.sim.M, x.med.corteza, { H: 54, W: 240, geo: c.geo === 1 ? 1 : 0 })}
+      <canvas class="cm" data-i="${i}" aria-hidden="true"></canvas>
       <span class="op-t">${ico('timer')}<b>${dur(x.total)}</b></span>
       <span class="meds">${medida(x.med.corteza, 'fire', 'Costra')}${medida(x.med.jugo, 'drop', 'Jugo')}${medida(x.med.parejo, 'target', 'Punto parejo')}${medida(x.med.facil, 'hand', 'Facilidad')}</span></button>`).join('')}</div>
       <ul class="clave">${[['fire', 'Costra'], ['drop', 'Jugo'], ['target', 'Punto parejo'], ['hand', 'Facilidad']].map(([i, n]) => `<li>${ico(i)}${n}</li>`).join('')}</ul>
       <details class="dif"><summary>${ico('swap')}Diferencias</summary><div>${o.map(x => `<div class="m-${x.c}"><h3>${ico(x.i)}${x.n}</h3><ul class="li">${linea('check-circle', 'planta', tx(x.si))}${linea('warning', 'sonda', tx(x.no))}${c.k !== 'colageno' ? linea('target', 'reposo', x.anillo < 1 ? 'Casi sin anillo gris' : `Anillo gris: ${Math.round(x.anillo)} mm por lado`) : ''}</ul></div>`).join('')}</div></details>`;
+    $$('.cm').forEach(k => { k.style.width = 0; }); $$('.cm').forEach(k => { const x = o[k.dataset.i]; rebanada(k, { c, L: e.L, M: x.sim.M, corteza: x.med.corteza, humo: x.id === 'nocturna', grill: x.grill, W: Math.max(150, k.parentElement.clientWidth - 26), H: 74, esc: Math.min(18, 58 / e.L), mini: true }); });
     $$('.op').forEach(b => b.onclick = () => { const y = $('.ops').scrollLeft; e.m = b.dataset.m; pinta(true); $('.ops').scrollLeft = y; $(`.op[data-m="${e.m}"]`).focus({ preventScroll: true }); });
     if (todo) detalle(sel, tt);
   };
@@ -154,7 +159,7 @@ function vCorte(c) {
       <div class="h-ctl">${h2('list-checks', 'Paso a paso')}<button class="lig" id="wl" aria-pressed="false">${ico('sun')}Pantalla activa</button></div>
       <ol class="pasos">${ps.map(([i, cl, b, t]) => `<li class="k-${cl}"><label><input type="checkbox"><span class="ic">${ico(i)}</span><span><b>${b}</b>${t}</span></label></li>`).join('')}</ol>
       ${tt[2] < min ? caja('shield-check', 'sonda', `La USDA pide ${tmp(min, 1)} al centro. Tu término queda abajo: evítalo con niños, embarazadas, adultos mayores o carne inyectada.`) : caja('shield-check', 'planta', `Cumple el mínimo de la USDA: ${tmp(min, 1)}.`)}
-      ${e.kg > mod[3] ? caja('scales', 'sonda', `Pasas de ${mod[3]} kg por bandeja. Reparte en dos niveles.`) : ''}
+      ${e.kg > mod[4] ? caja('scales', 'mal', `Pasas de los ${mod[4]} kg que admite tu horno en total. Hazlo en dos tandas.`) : e.kg > mod[3] ? caja('scales', 'sonda', c.k === 'colageno' || c.k === 'asado' ? `Si es una sola pieza de ${num(e.kg)} kg, va entera en la rejilla y puede tardar más. La guía sugiere ${mod[3]} kg por bandeja: si son varias, repártelas.` : `La guía sugiere ${mod[3]} kg por bandeja. Reparte en ${Math.ceil(e.kg / mod[3])} niveles.`) : ''}
       ${h2('calendar-check', '¿A qué hora empiezo?')}<div id="pl"></div>
       ${h2('pencil-simple', 'Tus ajustes')}<textarea id="nota" rows="3" aria-label="Tus ajustes para la próxima vez" placeholder="Qué cambiarías la próxima vez"></textarea>
       <button class="btn" id="hecha">${ico('check-circle')}<span>${hecho ? 'Quitar marca de cocinada' : 'Ya lo cociné así'}</span></button>
@@ -165,9 +170,11 @@ function vCorte(c) {
     $('#wl').onclick = pantallaOn;
     $('#hecha').onclick = ev => { if (S.hechas['c:' + key]) delete S.hechas['c:' + key]; else S.hechas['c:' + key] = { d: Date.now(), fun: o.fun }; guardar(); const h = S.hechas['c:' + key]; $('span', ev.currentTarget).textContent = h ? 'Quitar marca de cocinada' : 'Ya lo cociné así'; aviso(h ? `Guardado. Llevas ${misFun().filter(f => usada(f.id)).length} de ${misFun().length} funciones.` : 'Marca retirada.'); };
   };
-  const luego = () => { clearTimeout(t); t = setTimeout(() => pinta(true), 90); };
-  $('#gr').oninput = ev => { e.L = +ev.target.value; $('#gl').textContent = `${num(e.L)} cm, ${(e.L / 2.54).toFixed(1)}"`; luego(); };
+  const luego = () => { clearTimeout(t); t = setTimeout(() => pinta(true), 160); };
+  $('#gr').oninput = ev => { e.L = +ev.target.value; $('#gl').textContent = `${num(e.L)} cm, ${(e.L / 2.54).toFixed(1)}"`; cancelAnimationFrame(rf); rf = requestAnimationFrame(() => rapida()); luego(); };
   $('#kg').oninput = ev => { e.kg = +ev.target.value; $('#kl').textContent = num(e.kg) + ' kg'; luego(); };
+  $$('.mm button').forEach(b => b.onclick = ev => { ev.preventDefault(); const i = $('#' + b.dataset.p); +b.dataset.d > 0 ? i.stepUp() : i.stepDown(); i.dispatchEvent(new Event('input')); });
+  $$('.mu').forEach(k => muestra(k, c, ts.find(t => t[0] === k.dataset.t)[2], k.dataset.t));
   $$('[name=t]').forEach(r => r.onchange = () => { e.t = r.value; pinta(true); });
   pinta(true);
 }
@@ -239,7 +246,7 @@ function vReceta(r) {
     ${h2('chart-line-up', 'La curva completa')}${grafica(r, false, tmp)}<p class="leyenda"><span class="l-t">Cámara</span><span class="l-h">Humedad</span>${r.n0 !== null ? '<span class="l-s">Centro, estimado</span>' : ''}</p>
     ${h2('lightning', 'Por qué funciona', 'sonda')}<p>${tx(r.por)}</p>${r.seg ? caja('shield-check', 'planta', tx(r.seg)) : ''}
   </section><section>
-    <div class="h-ctl">${h2('bowl-food', 'Ingredientes', 'planta')}<div class="esc" role="group" aria-label="Cantidad">${[.5, 1, 2].map(k => `<button data-k="${k}" aria-pressed="${k === 1}">×${k === .5 ? '½' : k}</button>`).join('')}</div></div>
+    <div class="h-ctl">${h2('bowl-food', 'Ingredientes', 'planta')}<div class="esc" role="group" aria-label="Cantidad">${(r.kgs ? r.kgs.map(x => [x / r.ing[0][0], num(x) + ' kg']) : [[.5, '×½'], [1, '×1'], [2, '×2']]).map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === 1}">${t}</button>`).join('')}</div></div>
     <ul class="ing" id="ing"></ul><p class="nota" id="carga"></p>
     <div class="h-ctl">${h2('list-checks', 'Paso a paso')}<button class="lig" id="wl" aria-pressed="false">${ico('sun')}Pantalla activa</button></div>
     <ol class="pasos">${r.pasos.map(p => { const [i, c] = deTexto(p); return `<li class="k-${c}"><label><input type="checkbox"><span class="ic">${ico(i)}</span><span>${tx(p)}</span></label></li>`; }).join('')}</ol>
@@ -253,7 +260,7 @@ function vReceta(r) {
   let k = 1; const II = n => /pollo|muslo/.test(n) ? 'muslo' : /res|roast|brisket|arrachera|costilla|panceta|espaldilla|cabrito/.test(n) ? 'steak' : /salm/.test(n) ? 'fish' : /huevo/.test(n) ? 'egg' : /harina|levadura/.test(n) ? 'grains' : /aceite|jugo|agua|vinagre|leche|caldo|salsa/.test(n) ? 'drop' : /limón|naranja/.test(n) ? 'orange' : /papa|calaba|jitomate|guarni/.test(n) ? 'carrot' : /romero|tomillo|orégano|hoja/.test(n) ? 'leaf' : /hielo/.test(n) ? 'snowflake' : 'jar';
   const pinta = () => {
     $('#ing').innerHTML = r.ing.map(([q, u, n]) => { let c = q * k, un = u; if (un === 'kg' && c < 1) { c *= 1000; un = 'g'; } return `<li>${ico(II(n))}<b>${num(c)}${un === 'pza' || un === 'ramas' ? '' : ' ' + un}</b><span>${un === 'ramas' ? 'ramas de ' : ''}${tx(n)}</span></li>`; }).join('');
-    $('#carga').textContent = k === 1 ? '' : `${k === 2 ? 'Reparte en más bandejas o piezas.' : 'Usa una pieza más chica.'} El tiempo depende del grosor. Máximo ${mod[3]} kg por bandeja y ${mod[4]} kg por horno.`;
+    $('#carga').textContent = k === 1 ? '' : r.kgs ? 'El tiempo depende del grosor. Para calcularlo exacto, usa Carnes, Brisket.' : `${k === 2 ? 'Reparte en más bandejas o piezas.' : 'Usa una pieza más chica.'} El tiempo depende del grosor. Máximo ${mod[3]} kg por bandeja y ${mod[4]} kg por horno.`;
   };
   $$('.esc button').forEach(b => b.onclick = () => { k = +b.dataset.k; $$('.esc button').forEach(x => x.setAttribute('aria-pressed', x === b)); pinta(); }); pinta();
   $('#wl').onclick = pantallaOn;

@@ -101,7 +101,7 @@ export const RECETAS = [
     por: 'A 105 °C con 100 % de humedad se reproduce el pib: calor húmedo y cerrado durante horas.',
     seg: 'Mantén el jugo a 60 °C o más hasta servir. La bandeja va en un nivel bajo: lleva líquido caliente.' },
 
-  { id: 'brisket', antes: 'Limpia, sazona y refrigera', n: 'Brisket nocturno', cat: 'Res', d: 3, porc: '10 porciones', act: 45, r: 'Casi todo lo que sabe hacer el horno, en una pieza.',
+  { id: 'brisket', kgs: [2.5, 4, 7, 9], antes: 'Limpia, sazona y refrigera', n: 'Brisket nocturno', cat: 'Res', d: 3, porc: '10 porciones', act: 45, r: 'Casi todo lo que sabe hacer el horno, en una pieza.',
     fun: ['nocturna', 'mantenimiento', 'smokegrill', 'mixto', 'autoclima', 'sonda', 'programacion', 'ventilador', 'precal'], prep: 45, n0: 5,
     fases: [{ l: 'Corteza', m: 'x', t: 110, h: 30, v: 2, n: 70, est: 240, humo: 'fuerte' }, { l: 'Romper colágeno', m: 'x', t: 115, h: 85, v: 1, n: 95, est: 270 }, { l: 'Reposo caliente', m: 'h', t: 66, h: 60, v: 'i', min: 420, est: 420, flex: [120, 600] }],
     ing: [[4, 'kg', 'brisket ya limpio, con 6 mm de grasa'], [40, 'g', 'sal gruesa'], [40, 'g', 'pimienta negra quebrada'], [10, 'g', 'ajo en polvo'], [30, 'g', 'mostaza']],

@@ -42,9 +42,9 @@ export const dib = (k, c = '') => `<svg class="dib ${c}" viewBox="0 0 120 90" ar
 
 // Color de la carne según la temperatura máxima que alcanzó cada capa.
 const E = {
-  res: [[40, '#7E1830'], [50, '#A51E3A'], [55, '#CB3B50'], [60, '#DC7276'], [65, '#C99184'], [71, '#A8816F'], [85, '#8A6553'], [105, '#5E3A28']],
+  res: [[38, '#8C1433'], [48, '#B81C3C'], [54, '#DB3A52'], [59, '#EA6E70'], [64, '#DE9882'], [71, '#BE8768'], [85, '#A66B4E'], [105, '#7C4630']],
   cer: [[40, '#E08A96'], [55, '#EDA3A3'], [62, '#F2BDB4'], [68, '#EFD2C3'], [75, '#E2C7B2'], [90, '#C99F82'], [105, '#8A5636']],
-  pol: [[40, '#F2AFA0'], [55, '#F6C6B4'], [65, '#FAE0D0'], [74, '#FCEFE2'], [85, '#F1DCC4'], [105, '#B97A45']],
+  pol: [[40, '#F2AFA0'], [55, '#F6C6B4'], [65, '#FAE0D0'], [74, '#FBE8D2'], [85, '#F1DCC4'], [105, '#B97A45']],
   sal: [[35, '#F0663A'], [45, '#F67F50'], [52, '#F89A74'], [60, '#F9BBA0'], [70, '#F3CDB9'], [95, '#C98B62']],
   bla: [[35, '#DDE1E0'], [50, '#EDEDE8'], [58, '#FAF8F2'], [75, '#F2EBDD'], [95, '#C9A272']]
 };
@@ -54,14 +54,4 @@ export function tono(esp, t) {
   const e = E[esp]; if (t <= e[0][0]) return e[0][1];
   for (let i = 1; i < e.length; i++) if (t <= e[i][0]) { const u = (t - e[i - 1][0]) / (e[i][0] - e[i - 1][0]), a = hx(e[i - 1][1]), b = hx(e[i][1]); return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * u))})`; }
   return e[e.length - 1][1];
-}
-let uid = 0;
-// Vista del corte por dentro. alto en px de la vista; M = temperaturas de centro a superficie.
-export function corteT(esp, M, corteza, { W = 320, H = 120, fijo = false, sonda = false, geo = 0 } = {}) {
-  const id = 'k' + ++uid, n = M.length, st = [];
-  for (let i = n - 1; i >= 0; i--) st.push([(1 - (i + .5) / n) / 2, M[i]]); for (let i = 0; i < n; i++) st.push([.5 + (i + .5) / n / 2, M[i]]);
-  const r = geo === 1 ? H / 2 : Math.min(H / 2, 22), x0 = 4, x1 = W - 4, y0 = 3, y1 = H - 3, w = geo === 1 ? Math.min(W - 8, H * 1.7) : W - 8, xa = (W - w) / 2, b = [0, '#C98C5A', '#A5673A', '#7F4524', '#5A2C15', '#3B1B0D'][Math.round(corteza)];
-  const forma = geo === 1 ? `<ellipse cx="${W / 2}" cy="${H / 2}" rx="${w / 2}" ry="${H / 2 - 3}"` : `<rect x="${xa}" y="${y0}" width="${w}" height="${H - 6}" rx="${r}"`;
-  const g = geo === 1 ? `<radialGradient id="${id}">${M.map((t, i) => `<stop offset="${((i + .5) / n).toFixed(3)}" stop-color="${tono(esp, t)}"/>`).join('')}</radialGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${st.map(([o, t]) => `<stop offset="${o.toFixed(3)}" stop-color="${tono(esp, t)}"/>`).join('')}</linearGradient>`;
-  return `<svg class="corte"${fijo ? ` style="height:${H}px"` : ''} viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${g}</defs>${forma} fill="url(#${id})" stroke="${b}" stroke-width="${(1.5 + corteza * .9).toFixed(1)}"/>${sonda ? `<path d="M${W} ${H / 2}H${W / 2}" stroke="#13262C" stroke-width="5" stroke-linecap="round"/><path d="M${W} ${H / 2}H${W / 2}" stroke="#E9EFF0" stroke-width="2.4" stroke-linecap="round"/><circle cx="${W / 2}" cy="${H / 2}" r="5.5" fill="#FFD25A" stroke="#13262C" stroke-width="2"/>` : ''}</svg>`;
 }

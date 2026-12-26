@@ -76,3 +76,8 @@ test('unidades', () => {
   unidad('C'); assert.equal(tx('420 °F'), '216\u00a0°C'); assert.equal(tx('baja 20 d°C'), 'baja 20 °C'); unidad('F');
   for (const r of RECETAS) for (const p of r.pasos) assert.ok(I[deTexto(p)[0]]);
 });
+
+test('cada corte acepta piezas grandes sin pasar el máximo del horno', () => {
+  for (const c of CORTES) assert.ok(c.kg[0] < c.kg[1] && c.kg[1] <= 24, c.id);
+  const b = CORTES.find(c => c.id === 'brisket'); assert.ok(b.kg[1] >= 10 && b.L[2] >= 12);
+});
