@@ -84,7 +84,7 @@ export const FUNCIONES = [
     si: ['Rib roast, lomo y pierna de cordero', 'Piezas caras donde importa el punto parejo'],
     no: 'Cortes delgados, carne molida o piezas rellenas.',
     op: ['Crea un programa y empieza con 12 minutos a 230 °C para sellar.', 'Agrega 65 °C hasta 25 °C de centro.', 'Agrega 82 °C hasta 40 °C de centro.', 'Termina a 96 °C hasta tu punto. El asistente de Carnes te da los valores exactos.'],
-    ojo: 'La ficha del Compact no menciona Delta T. Búscalo en PLUS; si no está, la escalera da el mismo resultado.' },
+    ojo: 'La ficha del CVEN061R sí incluye Delta T, pero no dice en qué menú está. Búscalo en PLUS; la escalera da un resultado parecido.' },
 
   { id: 'mantenimiento', g: 'nucleo', n: 'Mantenimiento', c: 'h', r: 'Conserva el punto por horas sin seguir cociendo.',
     que: 'Al terminar, el horno baja a la temperatura de servicio. Con sonda parte de la última lectura del núcleo más un diferencial; sin sonda usa la temperatura que fijes.',
@@ -132,7 +132,7 @@ export const FUNCIONES = [
     que: 'Encadena modos: por ejemplo mixto hasta 65 °C, convección hasta 74 °C y mantenimiento. Es lo que convierte al horno en repetible.',
     si: ['Todas las recetas de esta app con dos fases o más', 'Lo que cocines más de dos veces'],
     no: 'Una sola fase: Manual es más rápido.',
-    op: ['Pulsa el icono de Programación y elige programa manual nuevo.', 'Configura la fase 1 igual que en Manual.', 'Pulsa + para cada fase siguiente.', 'Guarda con un nombre de al menos 3 caracteres y un icono.', 'Arrástrala a Home desde My Naboo.'],
+    op: ['En inicio, toca el gorro de chef con un +: es el tercero de la fila de abajo. Elige programa manual nuevo.', 'Configura la fase 1 igual que en Manual.', 'Toca + abajo para agregar cada fase. El contador muestra 1/1, 2/2.', 'Guarda con un nombre de al menos 3 caracteres y un icono.', 'Arrástrala a Home desde My Naboo.'],
     ojo: 'Manual hace todo lo mismo, pero no permite agregar fases ni guardar. Por eso muchos se quedan en lo básico.' },
 
   { id: 'nube', g: 'auto', n: 'Nabook y nube', c: 'h', r: 'Cientos de recetas más, gratis, y respaldo de las tuyas.',

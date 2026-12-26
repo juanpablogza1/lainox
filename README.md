@@ -3,7 +3,7 @@
 Web app instalable para un horno combi Lainox Compact Naboo de panel de 7" con una perilla.
 
 - **Carnes:** 30 cortes. Eliges grosor, término y peso; compara métodos, muestra el corte por dentro y arma la receta.
-- **Mi pantalla:** réplica interactiva del panel con 5 prácticas guiadas.
+- **Mi pantalla:** simulador del panel: manual, programas de hasta 15 fases, multinivel y JIT, My Naboo, lavado, ajustes, perilla y reloj acelerado. Carga recetas y cortes para probarlos.
 - **Recetas:** 15 programas por fases, con la pantalla de cada fase y planificador hacia atrás.
 - **Aprender:** funciones, mapa de temperatura y humedad, tablas y cuidado.
 - **Ajustes:** tamaño del texto (85 a 150 %), °F o °C, modelo y respaldo del avance.
@@ -18,7 +18,9 @@ HTML, CSS y JavaScript sin dependencias ni compilación. Funciona sin conexión.
 | --- | --- |
 | `js/carnes.js` | Cortes, términos, métodos y pasos |
 | `js/termo.js` | Modelo de conducción de calor 1D |
-| `js/panel.js` | Réplica del panel, zonas y prácticas |
+| `js/panel.js` | Réplica fija del panel para recetas |
+| `js/motor.js` | Motor del simulador: cámara, carne, fases, niveles y lavado |
+| `js/simulador.js` | Pantallas, perilla y prácticas del simulador |
 | `js/dibujos.js` | Ilustraciones de cortes |
 | `js/rebanada.js` | Rebanada realista según temperatura, grasa y costra |
 | `js/recetas.js`, `js/funciones.js` | Recetas, tablas y funciones |
@@ -33,4 +35,4 @@ Placa o cilindro con convección, radiación, evaporación y condensación en la
 
 ## Fuentes
 
-Foto del panel, ficha del Compact Naboo de 7", guía Lainox LA90028011 y mínimos de USDA FSIS. Iconos Phosphor (MIT) y Material Design Icons (Apache 2.0). Tipografía Sofia Sans (OFL). Proyecto personal sin relación con Lainox.
+Foto del panel, ficha del CVEN061R, manuales Lainox LA90028011 y 90037400 y mínimos de USDA FSIS. Iconos Phosphor (MIT) y Material Design Icons (Apache 2.0). Tipografía Sofia Sans (OFL). Proyecto personal sin relación con Lainox.

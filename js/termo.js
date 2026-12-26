@@ -50,3 +50,20 @@ export function resolver(cfg, hacer, objetivo) {
   for (let i = 0; i < 8; i++) { const x = (a + b) / 2; r = cocer({ ...cfg, fases: hacer(x) }); r.x = x; r.pico > objetivo ? b = x : a = x; }
   return r;
 }
+
+// Pieza con memoria para el simulador: avanza poco a poco con la cámara del momento.
+export function pieza({ L, geo = 0, T0 = 5 }) {
+  const R = L / 2, dx = R / N, T = Array(N).fill(T0), A = [], Vv = []; let agua = 0, ts = T0;
+  for (let i = 0; i <= N; i++) A.push(Math.pow(i * dx / R, geo)); for (let i = 0; i < N; i++) Vv.push(R * (Math.pow((i + 1) / N, geo + 1) - Math.pow(i / N, geo + 1)) / (geo + 1));
+  const max = Math.min(.42 * dx * dx / (K / RC), 12);
+  return {
+    get centro() { return T[0]; }, get sup() { return ts; }, T,
+    paso(f, seg) {
+      const n = Math.ceil(seg / max), dt = seg / n;
+      for (let k = 0; k < n; k++) {
+        const moj = Math.max(.008, 1 / (1 + Math.pow(agua / .9, 1.6))), [a, qs, m] = superficie(T[N - 1], dx, f, moj); ts = a; if (m < 0) agua -= m * dt;
+        const q = [0]; for (let i = 1; i < N; i++) q.push(A[i] * K * (T[i] - T[i - 1]) / dx); q.push(A[N] * qs); for (let i = 0; i < N; i++) T[i] += dt * (q[i + 1] - q[i]) / (RC * Vv[i]);
+      }
+    }
+  };
+}

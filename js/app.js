@@ -5,7 +5,8 @@ import { ico, deTexto } from './iconos.js';
 import { dib } from './dibujos.js';
 import { rebanada, muestra } from './rebanada.js';
 import { ANIMALES, CORTES, CORTE, terminos, opciones, pasos, normalT, USDA, f2c } from './carnes.js';
-import { panel, ajustes, LECCIONES, ZONAS, tmp, tx, unidad } from './panel.js';
+import { panel, ajustes, tmp, tx, unidad } from './panel.js';
+import { simulador, cargar, aFases } from './simulador.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const V = $('#vista'), NB = '\u00a0';
@@ -16,15 +17,17 @@ const RI = { huevos: 'egg', papas: 'carrot', pollo: 'bird', cena: 'stack', salmo
 const RC = { 'Res': 'res', 'Cerdo': 'cerdo', 'Aves': 'pollo', 'Cabrito': 'cordero', 'Pescado': 'pescado', 'Panadería': 'pan', 'Postres': 'pan', 'Guarniciones': 'verde', 'Menús': 'verde', 'Básicos': 'azul' };
 const CI = { 'Res': 'cow', 'Cerdo': 'pig', 'Aves': 'bird', 'Cabrito': 'sheep', 'Pescado': 'fish', 'Panadería': 'bread', 'Postres': 'cake', 'Guarniciones': 'carrot', 'Menús': 'stack', 'Básicos': 'egg' };
 const MODELOS = {
+  cven061: ['CVEN061, eléctrico, 6 niveles GN 1/1', 6, '1/1', 4, 24], cvgn061: ['CVGN061, gas, 6 niveles GN 1/1', 6, '1/1', 4, 24], cben061: ['CBEN061, con caldera, 6 niveles GN 1/1', 6, '1/1', 4, 24],
   coen026: ['COEN026, 6 niveles GN 2/3', 6, '2/3', 2.6, 15.6], coen061: ['COEN061, 6 niveles GN 1/1', 6, '1/1', 4, 24],
   coen101: ['COEN101, 10 niveles GN 1/1', 10, '1/1', 4, 40], otro: ['Otro o no sé', 6, '1/1', 4, 24]
 };
 
 /* Estado guardado en este dispositivo */
 const LL = 'horno-naboo';
-let S = { hechas: {}, fun: {}, notas: {}, carne: {}, animal: 'res', cfg: { modelo: 'otro', humo: false, caldera: false, u: 'F', txt: 100 }, x: { t: 110, h: 85 } };
+let S = { hechas: {}, fun: {}, notas: {}, carne: {}, animal: 'res', cfg: { modelo: 'cven061', humo: false, caldera: false, u: 'F', txt: 100 }, x: { t: 110, h: 85 } };
 try { const g = JSON.parse(localStorage.getItem(LL)); if (g) S = { ...S, ...g, cfg: { ...S.cfg, ...g.cfg } }; } catch { }
 const guardar = () => { try { localStorage.setItem(LL, JSON.stringify(S)); } catch { } };
+if (S.cfg.modelo === 'otro' && !S.cfg.v3) S.cfg.modelo = 'cven061'; S.cfg.v3 = 1;
 unidad(S.cfg.u);
 const TX = [85, 100, 115, 130, 150], letra = () => { document.documentElement.classList.toggle('grande', S.cfg.txt >= 130); document.documentElement.style.fontSize = 16 * (S.cfg.txt || 100) / 100 + 'px'; };
 letra();
@@ -35,7 +38,7 @@ const usada = id => !!S.fun[id] || RECETAS.some(r => S.hechas[r.id] && r.fun.inc
 const siguiente = () => RUTA.find(([k, id]) => k === 'r' ? !S.hechas[id] : !usada(id));
 
 let av;
-function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(av); av = setTimeout(() => a.classList.remove('on'), 3200); }
+function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(av); av = setTimeout(() => a.classList.remove('on'), 2600); }
 const num = n => n >= 100 ? Math.round(n).toLocaleString('es-MX') : String(Math.round(n * 100) / 100);
 const total = r => r.fases.reduce((a, f) => a + f.est, 0) + (r.fuera?.est || 0);
 const clamp = v => Math.min(1, Math.max(0, v)), px = t => ((t - T0) / (T1 - T0) * 100).toFixed(1), py = h => 100 - h;
@@ -91,7 +94,7 @@ function ir() {
   if (k === 'guia') { k = 'aprender'; id = 'tablas'; }
   const tab = k === 'funciones' ? 'aprender' : TABS.some(t => t[0] === k) ? k : 'carnes';
   $$('#nav a').forEach(a => a.dataset.k === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  bloqueo(false); V.className = 'v-' + tab;
+  document.body.classList.toggle('enpan', location.hash.startsWith('#/pantalla')); bloqueo(false); cierraSim?.(); cierraSim = null; V.className = 'v-' + tab;
   if (k === 'recetas' && R[id]) vReceta(R[id]);
   else if (k === 'funciones' && F[id]) vFuncion(F[id]);
   else if (k === 'carnes' && CORTE[id]) vCorte(CORTE[id]);
@@ -156,15 +159,17 @@ function vCorte(c) {
     const ps = pasos(c, e.L, o, e.kg, tmp), key = `${c.id}:${o.id}`, mod = MODELOS[S.cfg.modelo], min = USDA(c), hecho = S.hechas['c:' + key], enHorno = o.fases.filter(f => !f.ext);
     $('#det').innerHTML = `${h2('device-mobile', 'Pon tu pantalla así', 'frio')}<div id="prog"></div>
       ${enHorno.length > 1 ? caja('list-checks', 'reposo', o.fases.some((f, i) => f.ext && i < o.fases.length - 1) ? 'La carne sale entre fases: hazlo en Manual, una pantalla a la vez.' : 'En Manual cambias de fase a mano. Para que corra solo, guárdalo como <a href="#/funciones/programacion">programa</a>.') : ''}
+      <button class="btn sec" id="prb">${ico('play')}<span>Probar en el simulador</span></button>
       <div class="h-ctl">${h2('list-checks', 'Paso a paso')}<button class="lig" id="wl" aria-pressed="false">${ico('sun')}Pantalla activa</button></div>
       <ol class="pasos">${ps.map(([i, cl, b, t]) => `<li class="k-${cl}"><label><input type="checkbox"><span class="ic">${ico(i)}</span><span><b>${b}</b>${t}</span></label></li>`).join('')}</ol>
       ${tt[2] < min ? caja('shield-check', 'sonda', `La USDA pide ${tmp(min, 1)} al centro. Tu término queda abajo: evítalo con niños, embarazadas, adultos mayores o carne inyectada.`) : caja('shield-check', 'planta', `Cumple el mínimo de la USDA: ${tmp(min, 1)}.`)}
+      ${e.L > 5 && c.k !== 'ave' ? caja('rows', 'reposo', `Entre niveles hay 6 cm. Con ${num(e.L)} cm de grosor, quita las guías o bandejas de arriba para que circule el aire.`) : ''}
       ${e.kg > mod[4] ? caja('scales', 'mal', `Pasas de los ${mod[4]} kg que admite tu horno en total. Hazlo en dos tandas.`) : e.kg > mod[3] ? caja('scales', 'sonda', c.k === 'colageno' || c.k === 'asado' ? `Si es una sola pieza de ${num(e.kg)} kg, va entera en la rejilla y puede tardar más. La guía sugiere ${mod[3]} kg por bandeja: si son varias, repártelas.` : `La guía sugiere ${mod[3]} kg por bandeja. Reparte en ${Math.ceil(e.kg / mod[3])} niveles.`) : ''}
       ${h2('calendar-check', '¿A qué hora empiezo?')}<div id="pl"></div>
       ${h2('pencil-simple', 'Tus ajustes')}<textarea id="nota" rows="3" aria-label="Tus ajustes para la próxima vez" placeholder="Qué cambiarías la próxima vez"></textarea>
       <button class="btn" id="hecha">${ico('check-circle')}<span>${hecho ? 'Quitar marca de cocinada' : 'Ya lo cociné así'}</span></button>
       <p class="nota">Tiempos calculados con un modelo de conducción de calor para ${num(e.L)} cm, carne a ${tmp(5, 1)}. Cuenta con 20 % de variación: decide con la sonda.</p>`;
-    programa($('#prog'), o.fases);
+    programa($('#prog'), o.fases); $('#prb').onclick = () => probar(`${c.n} ${num(e.L)} cm`, o.fases, c.id, e.L);
     plan($('#pl'), { fases: o.fases, prep: c.k === 'colageno' ? 30 : 15, antes: e.L >= 4 || c.k === 'ave' ? 'Sala y refrigera destapada' : '' });
     const n = $('#nota'); n.value = S.notas['c:' + key] || ''; n.oninput = () => { S.notas['c:' + key] = n.value; guardar(); };
     $('#wl').onclick = pantallaOn;
@@ -180,43 +185,12 @@ function vCorte(c) {
 }
 
 /* 2. Mi pantalla */
+let cierraSim = null;
 function vPantalla() {
-  let s = { m: 'c', t: f2c(420), fd: 100, h: 30, v: 2, min: 2, n: null, pre: false }, sel = '', lec = null, paso = 0, vistas = new Set();
-  V.innerHTML = `<h1>Tu pantalla</h1><p class="guia">Es la misma de tu foto. Toca cualquier parte o sigue una práctica.</p>
-  <div class="lecs">${LECCIONES.map(l => `<button class="k-${l.c}" data-l="${l.id}" aria-pressed="false"><span class="ic">${ico(l.i)}</span><b>${l.n}</b></button>`).join('')}</div>
-  <div class="sim"><div id="pan"></div><div id="exp" aria-live="polite"></div></div>
-  ${h2('floppy-disk', 'Guarda lo que te salió bien')}<ol class="pasos fijo">${[['house', 'frio', 'Ve al inicio', 'Desde ahí busca el icono de programación.'], ['plus', 'planta', 'Programa manual nuevo', 'Pon la fase 1 igual que en Manual.'], ['stack', 'reposo', 'Agrega fases', 'Toca + por cada fase, hasta 15.'], ['pencil-simple', 'sonda', 'Ponle nombre', 'Mínimo 3 letras, y elige un icono.'], ['hand-grabbing', 'mixto', 'Llévala al inicio', 'En My Naboo, arrástrala a la caja Home.']].map(([i, c, b, t]) => linea(i, c, t, b)).join('')}</ol>
-  <p class="nota">Esos pasos salen del manual de Lainox. La réplica copia tu foto; los valores de STEAM y COMBI y lo marcado "sin confirmar" son mi lectura.</p>`;
-  const L = () => LECCIONES.find(l => l.id === lec), zona = () => { const z = L()?.p[paso]?.[0]; return z === 'tn' ? 'sonda' : z; };
-  const expl = () => {
-    const l = L(), e = $('#exp');
-    if (l) {
-      if (paso >= l.p.length) { e.innerHTML = `<div class="fino k-planta"><span class="ic">${ico('check-circle')}</span><h2 class="sin">Listo: ${l.n.toLowerCase()}</h2><p>Haz lo mismo en tu horno, en ese orden.</p><button class="btn" id="otra">${ico('repeat')}<span>Repetir</span></button></div>`; $('#otra').onclick = () => abre(l.id); return; }
-      const z = ZONAS[zona()]; e.innerHTML = `<div class="fino k-${l.c}"><span class="ic">${ico(z[0])}</span><p class="cuenta">Paso ${paso + 1} de ${l.p.length}</p><h2 class="sin">${tx(l.p[paso][1])}</h2><div class="prog">${l.p.map((_, i) => `<i class="${i < paso ? 'ok' : i === paso ? 'ya' : ''}"></i>`).join('')}</div></div>`; return;
-    }
-    if (!sel) { e.innerHTML = `<ul class="li zonas">${['c', 'x', 'v', 'temp', 'sonda', 'clima', 'fan', 'preheat', 'perilla'].map(k => `<li><button data-x="${k}"><span class="ic">${ico(ZONAS[k][0])}</span>${ZONAS[k][1]}</button></li>`).join('')}</ul>`; $$('[data-x]', e).forEach(b => b.onclick = () => { sel = b.dataset.x; pinta(); }); return; }
-    const z = ZONAS[sel]; e.innerHTML = `<div class="fino k-frio"><span class="ic">${ico(z[0])}</span>${z[3] ? '<p class="cuenta">Sin confirmar</p>' : ''}<h2 class="sin">${z[1]}</h2><p>${tx(z[2])}</p><button class="lig" id="todas">Ver todas las partes</button></div>`; $('#todas').onclick = () => { sel = ''; pinta(); };
-  };
-  const avanza = () => { const l = L(); while (l && paso < l.p.length && l.p[paso][2](s)) paso++; };
-  const pinta = foco => {
-    $('#pan').innerHTML = panel(s, { vivo: true, hl: lec ? zona() : sel }); expl();
-    $$('#pan .z').forEach(b => b.onclick = () => toca(b.dataset.z)); $$('#pan .pto').forEach(b => b.onclick = () => { s.v = +b.dataset.v; toca('fan', 1); });
-    $$('#pan input').forEach(i => { i.oninput = () => { pon(i.dataset.b, +i.value); const f = i.closest('.p-f'), v = +i.value, u = '°' + S.cfg.u; i.parentElement.style.setProperty('--p', (v - i.min) / (i.max - i.min) * 100 + '%'); $('.p-c>span', f).textContent = i.dataset.b === 'clima' ? v + '%' : i.dataset.b === 'tn' && s.n === null ? v + "'" : v + u; if (i.dataset.b === 'temp') $('em', f).textContent = v + u; }; i.onchange = () => { const b = i.dataset.b; if (!lec) sel = b === 'tn' ? s.n === null ? 'tiempo' : 'sonda' : b; avanza(); pinta(b); }; });
-    if (foco) $(`#pan [data-b="${foco}"], #pan [data-z="${foco}"]`)?.focus({ preventScroll: true });
-  };
-  const aC = v => S.cfg.u === 'F' ? f2c(v) : v;
-  const pon = (b, v) => { if (b === 'temp') s.t = aC(v); else if (b === 'clima') s.m === 'c' ? s.fd = v : s.h = v; else s.n === null ? s.min = v : s.n = aC(v); };
-  const toca = (z, ya) => {
-    if ('cvx'.includes(z) && z.length === 1) { s.m = z; if (z === 'v') s.t = Math.min(130, s.t); }
-    if (z === 'sonda' && s.n === null) s.n = 60; if (z === 'tiempo') s.n = null; if (z === 'fani') s.v = 'i'; if (z === 'fan' && s.v === 'i' && !ya) s.v = 2; if (z === 'preheat') s.pre = !s.pre;
-    if (!lec) sel = z; avanza(); pinta(z);
-  };
-  const abre = id => {
-    lec = lec === id && paso < L().p.length ? null : id; paso = 0; sel = ''; const l = L();
-    if (l) s = { fd: 100, h: 30, n: null, pre: false, ...l.f0 }; $$('.lecs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lec)); avanza(); pinta();
-  };
-  $$('.lecs button').forEach(b => b.onclick = () => abre(b.dataset.l)); pinta();
+  V.innerHTML = '<div id="sim"></div>';
+  cierraSim = simulador($('#sim'), { S, guardar, aviso, recetas: RECETAS, arte, color: r => RC[r.cat], dib, unidad: u => { S.cfg.u = u; unidad(u); guardar(); } });
 }
+const probar = (n, fases, corte, L) => { cargar(n, aFases(fases), corte, L); location.hash = '#/pantalla'; aviso('Cargada en el simulador. Toca START.'); };
 
 /* 3. Recetas */
 let fil = { cat: '', q: '' };
@@ -239,7 +213,7 @@ function vReceta(r) {
   <header class="cab-r a-${RC[r.cat]}"><span class="arte">${arte(r)}</span><div><h1>${tx(r.n)}</h1><p>${tx(r.r)}</p></div></header>
   <div class="datos">${dato('oven', dur(total(r)), 'En el horno')}${dato('hand', dur(r.act), 'Trabajo tuyo')}${dato('users', r.porc, 'Rinde')}${dato('gauge', ['', 'Fácil', 'Media', 'Alta'][r.d], 'Dificultad')}</div>
   <div class="dos"><section>
-    ${h2('device-mobile', 'Pon tu pantalla así', 'frio')}<div id="prog"></div>
+    ${h2('device-mobile', 'Pon tu pantalla así', 'frio')}<div id="prog"></div>${r.id === 'cena' ? '' : `<button class="btn sec" id="prb">${ico('play')}<span>Probar en el simulador</span></button>`}
     ${r.fases.length > 1 && r.id !== 'cena' ? caja('list-checks', 'reposo', 'Varias fases: guárdalo como <a href="#/funciones/programacion">programa</a> para que corra solo.') : ''}
     ${humo && !cfg.humo && r.sinhumo ? caja('cloud-fog', 'reposo', '<b>Sin Smokegrill.</b> ' + tx(r.sinhumo)) : ''}
     ${mod[2] === '2/3' && r.talla ? caja('ruler', 'sonda', r.talla) : ''}
@@ -255,7 +229,7 @@ function vReceta(r) {
     ${h2('pencil-simple', 'Tus ajustes')}<textarea id="nota" rows="3" aria-label="Tus ajustes para la próxima vez" placeholder="Qué cambiarías la próxima vez"></textarea>
     <button class="btn" id="hecha">${ico('check-circle')}<span></span></button>
   </section></div>`;
-  programa($('#prog'), prog);
+  programa($('#prog'), prog); const CR = { salmon: ['salmon', 3], arrachera: ['arrachera', 2], ribroast: ['ribroast', 12], costillas: ['costillas', 3], panceta: ['panceta', 5], cochinita: ['espaldilla', 10], brisket: ['brisket', 7], regenera: ['brisket', 3], pollo: ['pierna', 7], cabrito: ['piernac', 7] }[r.id] || ['', 0]; if ($('#prb')) $('#prb').onclick = () => probar(tx(r.n), r.fases, r.fases.some(f => f.n) && !CR[0] ? 'pechuga' : CR[0], CR[1] || 3);
   plan($('#pl'), { fases: prog, prep: r.prep, antes: r.antes, nombre: f => r.id === 'cena' ? 'Mete: ' + f.l.toLowerCase().replace('más ', '') : f.l });
   let k = 1; const II = n => /pollo|muslo/.test(n) ? 'muslo' : /res|roast|brisket|arrachera|costilla|panceta|espaldilla|cabrito/.test(n) ? 'steak' : /salm/.test(n) ? 'fish' : /huevo/.test(n) ? 'egg' : /harina|levadura/.test(n) ? 'grains' : /aceite|jugo|agua|vinagre|leche|caldo|salsa/.test(n) ? 'drop' : /limón|naranja/.test(n) ? 'orange' : /papa|calaba|jitomate|guarni/.test(n) ? 'carrot' : /romero|tomillo|orégano|hoja/.test(n) ? 'leaf' : /hielo/.test(n) ? 'snowflake' : 'jar';
   const pinta = () => {
@@ -306,7 +280,7 @@ function vFuncion(f) {
   V.innerHTML = `<a class="volver" href="#/aprender">${ico('caret-left')}Funciones</a>
   <header class="cab-f m-${f.c}"><span class="ic">${ico(FI[f.id])}</span><div><h1>${f.n}</h1><p>${tx(f.r)}</p></div></header>
   <div class="dos"><section>${h2('gear', 'Qué hace')}<p>${tx(f.que)}</p>${h2('check-circle', 'Úsala para', 'planta')}<ul class="li">${f.si.map(lin).join('')}</ul>${h2('prohibit', 'Evítala en', 'mal')}<p>${tx(f.no)}</p></section>
-  <section>${h2('hand-tap', 'En tu pantalla', 'frio')}<ol class="li nume">${f.op.map(lin).join('')}</ol>${caja('warning', 'sonda', tx(f.ojo))}<a class="lig" href="#/pantalla">${ico('device-mobile')}Practicar en la réplica</a>
+  <section>${h2('hand-tap', 'En tu pantalla', 'frio')}<ol class="li nume">${f.op.map(lin).join('')}</ol>${caja('warning', 'sonda', tx(f.ojo))}<a class="lig" href="#/pantalla">${ico('device-mobile')}Abrir el simulador</a>
     <button class="btn" id="mf">${ico('check-circle')}<span>${usada(f.id) ? 'Quitar marca de usada' : 'Marcar como usada'}</span></button></section></div>
   ${rs.length ? `<section>${h2('cooking-pot', 'Practícala con', 'calor')}<div class="recs">${rs.map(fila).join('')}</div></section>` : ''}`;
   $('#mf').onclick = () => { if (S.fun[f.id]) delete S.fun[f.id]; else if (usada(f.id)) return aviso('Está usada por algo que ya cocinaste.'); else S.fun[f.id] = true; guardar(); aviso(S.fun[f.id] ? `${f.n}: marcada como usada` : `${f.n}: pendiente`); vFuncion(f); };
@@ -344,13 +318,13 @@ function vAjustes() {
     <p class="nota" id="tv">${c.txt}${NB}%${c.txt === 100 ? ', normal' : ''}</p>${linea('fire', 'calor', 'Costra firme y centro rosa.', 'Así se leen los pasos').replace('<li', '<div').replace('</li>', '</div>').replace('class="', 'class="muestra ')}
     ${h2('thermometer-hot', 'Grados', 'calor')}
     <div class="uni" role="radiogroup" aria-label="Grados">${['F', 'C'].map(u => `<label><input type="radio" name="u" value="${u}"${c.u === u ? ' checked' : ''}><span>°${u}</span></label>`).join('')}</div>
-    ${h2('info', 'De dónde salen los datos')}<p class="nota">Pantalla: tu foto y la ficha del Compact Naboo de 7 pulgadas. Operación, cargas y lavado: manual Lainox LA90028011. Mínimos: USDA FSIS. Tiempos de carnes: modelo de conducción de calor propio, sin probar en tu equipo. Iconos: Phosphor (MIT) y Material Design Icons (Apache 2.0). App personal, sin relación con Lainox. <a href="v1/">Abrir la versión anterior</a>.</p>
+    ${h2('info', 'De dónde salen los datos')}<p class="nota">Pantalla: tu foto, la ficha del CVEN061R y los manuales Lainox LA90028011 y 90037400. Mínimos: USDA FSIS. Tiempos de carnes: modelo de conducción de calor propio, sin probar en tu equipo. Iconos: Phosphor (MIT) y Material Design Icons (Apache 2.0). App personal, sin relación con Lainox. <a href="v1/">Abrir la versión anterior</a>.</p>
   </section><section>
     ${h2('oven', 'Tu horno', 'frio')}
     <label class="campo">Modelo, en la placa inferior derecha<select id="mo">${Object.entries(MODELOS).map(([k, v]) => `<option value="${k}"${k === c.modelo ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label>
-    <label class="sw"><input type="checkbox" id="hu"${c.humo ? ' checked' : ''}><span class="ic k-reposo">${ico('cloud-fog')}</span><span><b>Tiene Smokegrill</b><small>Busca la opción de humo en PLUS o al precalentar.</small></span></label>
+    <label class="sw"><input type="checkbox" id="hu"${c.humo ? ' checked' : ''}><span class="ic k-reposo">${ico('cloud-fog')}</span><span><b>Tiene Smokegrill</b><small>La ficha del CVEN061R no lo incluye. Actívalo solo si ves el cartucho.</small></span></label>
     <label class="sw"><input type="checkbox" id="ca"${c.caldera ? ' checked' : ''}><span class="ic k-frio">${ico('cloud')}</span><span><b>Tiene caldera de vapor</b><small>Solo si en STEAM ves EcoVapor y TurboVapor.</small></span></label>
-    <div class="datos">${dato('stack', m[1], 'Niveles')}${dato('rows', 'GN ' + m[2], 'Bandeja')}${dato('scales', m[3] + ' kg', 'Por bandeja')}${dato('package', m[4] + ' kg', 'En total')}</div>
+    <div class="datos">${dato('stack', m[1], 'Niveles')}${dato('rows', 'GN ' + m[2], 'Bandeja')}${dato('scales', m[3] + ' kg', 'Por bandeja')}${dato('package', m[4] + ' kg', 'En total')}${c.modelo === 'cven061' ? dato('lightning', '8.25 kW', 'Potencia') + dato('arrows-out-line-vertical', '60 mm', 'Entre niveles') + dato('fan', '2', 'Velocidades') + dato('crosshair', '4 puntos', 'Sonda') : ''}</div>
     ${h2('floppy-disk', 'Tu avance', 'planta')}<p class="nota">Se guarda solo en este teléfono.</p><div class="chips"><button class="lig" id="exp">${ico('arrow-down')}Exportar</button><button class="lig" id="imp">${ico('arrow-up')}Importar</button></div><input type="file" id="arch" accept="application/json" hidden>
   </section></div>`;
   const pon = (i, foco) => { c.txt = TX[Math.min(TX.length - 1, Math.max(0, i))]; guardar(); letra(); const y = scrollY; vAjustes(); scrollTo(0, y); $(foco).disabled ? $('#tr').focus({ preventScroll: true }) : $(foco).focus({ preventScroll: true }); };
@@ -364,7 +338,7 @@ function vAjustes() {
   $('#arch').onchange = async e => {
     try {
       const g = JSON.parse(await e.target.files[0].text()); if (!g || typeof g.hechas !== 'object' || typeof g.cfg !== 'object') throw 0;
-      S = { ...S, hechas: { ...g.hechas }, fun: { ...g.fun }, notas: { ...g.notas }, cfg: { modelo: MODELOS[g.cfg.modelo] ? g.cfg.modelo : 'otro', humo: !!g.cfg.humo, caldera: !!g.cfg.caldera, u: g.cfg.u === 'C' ? 'C' : 'F', txt: TX.includes(g.cfg.txt) ? g.cfg.txt : 100 } }; unidad(S.cfg.u); letra(); guardar(); vAjustes(); aviso('Avance importado');
+      S = { ...S, sim: g.sim && Array.isArray(g.sim.prog) ? g.sim : S.sim, hechas: { ...g.hechas }, fun: { ...g.fun }, notas: { ...g.notas }, cfg: { modelo: MODELOS[g.cfg.modelo] ? g.cfg.modelo : 'otro', humo: !!g.cfg.humo, caldera: !!g.cfg.caldera, u: g.cfg.u === 'C' ? 'C' : 'F', txt: TX.includes(g.cfg.txt) ? g.cfg.txt : 100 } }; unidad(S.cfg.u); letra(); guardar(); vAjustes(); aviso('Avance importado');
     } catch { aviso('Ese archivo no es un avance exportado desde esta app.'); }
   };
 }
