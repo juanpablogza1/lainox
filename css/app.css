@@ -171,3 +171,4 @@ main{padding:36px 36px 60px}h1{font-size:3.375rem}.dos{display:grid;grid-templat
 .enpan #aviso{bottom:auto;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-16px)}.enpan #aviso.on{transform:translate(-50%,0)}.s-tq .s-ch{box-shadow:0 0 0 1px #7FA2EA}
 .simu .horno{padding:10px 10px 12px}.simu .guia-s{padding:7px 12px}
 .simu .horno{scroll-margin:100px 0 92px}.s-mo small{letter-spacing:-.02em}
+.pan.sim{isolation:isolate}
